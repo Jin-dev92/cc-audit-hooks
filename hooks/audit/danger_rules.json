@@ -1,0 +1,12 @@
+{
+  "_comment": "command(주로 Bash) 문자열에 regex search. action: deny=차단, warn=로그만. 사람이 검토·수정.",
+  "rules": [
+    {"name": "rm recursive+force", "pattern": "\\brm\\b(?=.*(?:-\\w*r|--recursive))(?=.*(?:-\\w*f|--force))", "action": "deny"},
+    {"name": "git push --force",  "pattern": "git\\s+push\\b(?!.*--force-with-lease).*(--force\\b|\\s-f\\b)", "action": "deny"},
+    {"name": "fork bomb",         "pattern": ":\\(\\)\\s*\\{\\s*:\\|:&\\s*\\}\\s*;\\s*:", "action": "deny"},
+    {"name": "dd to device",      "pattern": "dd\\s+.*of=/dev/", "action": "deny"},
+    {"name": "mkfs",              "pattern": "\\bmkfs\\.", "action": "deny"},
+    {"name": "chmod -R 777",      "pattern": "chmod\\s+-R\\s+777", "action": "deny"},
+    {"name": "curl pipe shell",   "pattern": "curl\\s+.*\\|\\s*(sudo\\s+)?(ba)?sh\\b", "action": "deny"}
+  ]
+}
