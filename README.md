@@ -123,6 +123,25 @@ nano ~/.claude/hooks/audit/danger_rules.json
 
 > 정규식(regular expression)이라는 패턴 문법을 쓰며, 익숙하지 않다면 **기본값 그대로 두는 걸 권장합니다.**
 
+### 🗄️ 데이터베이스는 "조회만" 허용
+
+Claude가 **데이터베이스의 데이터·스키마를 바꾸는 작업을 실행 전에 막습니다.** 조회(읽기)는 통과합니다.
+직접·간접 두 경로 모두를 검사합니다.
+
+- **DB MCP 도구** : SQL을 받는 MCP 도구(`mcp__*`)는 `SELECT`·`EXPLAIN` 같은 조회만 통과시키고,
+  `INSERT/UPDATE/DELETE/DROP/ALTER/...` 이나 `apply_migration` 같은 쓰기 도구는 차단합니다.
+  기본값은 **"확인된 조회만 통과"(허용 목록)** 이라, 애매하면 안전하게 막습니다.
+- **터미널(Bash)** : `psql -c "DELETE ..."`, `sqlite3 db "UPDATE ..."` 같은 DB 클라이언트 쓰기와
+  `prisma migrate`·`rails db:migrate`·`alembic upgrade` 같은 마이그레이션 명령을 차단합니다.
+  `SELECT` 조회, `pg_dump`(내보내기)는 통과합니다.
+
+규칙은 `danger_rules.json`의 `rules`(Bash)와 `mcp_db`(MCP)에서 조정합니다.
+
+> ⚠️ **한계 — 이것만으로는 100% 막지 못합니다.**
+> 훅은 "명령어 문자열"만 검사합니다. `python seed.py` 처럼 **앱/스크립트가 내부에서 DB에 쓰는 경우는
+> 겉으로 SQL이 안 보이므로 잡을 수 없습니다.** 확실한 방어는 **Claude가 쓰는 DB 계정 자체를
+> 읽기 전용(read-only role)으로 발급**하는 것입니다. 훅은 그 위에 얹는 보조 안전장치로 쓰세요.
+
 ---
 
 ## 🗑️ 제거하기
@@ -150,4 +169,5 @@ rm -rf ~/.claude/hooks/audit/
 | **명령 기록** | 내가 Claude Code에 입력한 프롬프트를 저장 (민감정보는 가린 뒤) |
 | **작업 기록** | Claude Code가 실행한 모든 도구 호출을 저장 |
 | **위험 명령 차단** | 위험한 Bash 명령을 실행 전에 막음 |
+| **DB 조회 전용** | DB MCP·Bash로 데이터/스키마를 바꾸는 작업을 막고 조회만 허용 (best-effort) |
 | **리포트 생성** | 쌓인 기록을 읽기 좋은 문서로 정리 |

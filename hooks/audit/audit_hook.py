@@ -49,18 +49,20 @@ def handle(data: dict):
         raw = build_summary(tool, data.get("tool_input"))
         rec["summary"], rec["redacted"] = audit_lib.redact(raw)
         decision = None
-        # NOTE: danger screening currently covers only the Bash tool; other tool names are logged but not screened.
+        # 스크리닝: Bash는 위험 명령 regex, DB MCP 도구는 조회 전용(읽기)만 허용. 그 외는 로그만.
         if tool == "Bash":
             rule = audit_lib.danger_match(data.get("tool_input", {}).get("command", ""))
-            if rule and rule.get("action") == "deny":
-                rec["blocked"] = True
-                decision = {
-                    "hookSpecificOutput": {
-                        "hookEventName": "PreToolUse",
-                        "permissionDecision": "deny",
-                        "permissionDecisionReason": f"cc-audit 차단: {rule['name']}",
-                    }
+        else:
+            rule = audit_lib.mcp_db_verdict(tool, data.get("tool_input", {}))
+        if rule and rule.get("action") == "deny":
+            rec["blocked"] = True
+            decision = {
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": "deny",
+                    "permissionDecisionReason": f"cc-audit 차단: {rule['name']}",
                 }
+            }
         audit_lib.append_jsonl(rec)
         return decision
 
