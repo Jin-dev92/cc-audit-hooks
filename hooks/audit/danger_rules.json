@@ -7,6 +7,22 @@
     {"name": "dd to device",      "pattern": "dd\\s+.*of=/dev/", "action": "deny"},
     {"name": "mkfs",              "pattern": "\\bmkfs\\.", "action": "deny"},
     {"name": "chmod -R 777",      "pattern": "chmod\\s+-R\\s+777", "action": "deny"},
-    {"name": "curl pipe shell",   "pattern": "curl\\s+.*\\|\\s*(sudo\\s+)?(ba)?sh\\b", "action": "deny"}
-  ]
+    {"name": "curl pipe shell",   "pattern": "curl\\s+.*\\|\\s*(sudo\\s+)?(ba)?sh\\b", "action": "deny"},
+
+    {"name": "DB client write SQL", "pattern": "(?i)\\b(psql|mysql|mariadb|sqlite3?|cockroach|duckdb|clickhouse-client)\\b.*\\b(insert|update|delete|drop|alter|truncate|create|grant|revoke|merge|replace)\\b", "action": "deny"},
+    {"name": "DB restore/load",     "pattern": "(?i)\\b(pg_restore|mysqlimport)\\b|\\b(psql|mysql|mariadb)\\b[^|]*<", "action": "deny"},
+    {"name": "mongo write",         "pattern": "(?i)\\bmongosh?\\b.*(insertOne|insertMany|updateOne|updateMany|deleteOne|deleteMany|replaceOne|bulkWrite|findAndModify|\\.drop\\(|\\.remove\\(|createCollection|dropDatabase)", "action": "deny"},
+    {"name": "redis write",         "pattern": "(?i)\\bredis-cli\\b.*\\b(set|del|unlink|flushall|flushdb|hset|lpush|rpush|sadd|zadd|expire|rename|hdel)\\b", "action": "deny"},
+    {"name": "DB migration CLI",    "pattern": "(?i)(prisma\\s+(migrate|db\\s+(push|execute))|drizzle-kit\\s+(push|migrate|generate)|alembic\\s+(upgrade|downgrade|revision)|(rails|rake|bundle\\s+exec\\s+rake)\\s+db:(migrate|drop|reset|rollback|schema:load)|sequelize(-cli)?\\s+db:migrate|knex\\s+migrate|flyway\\s+(migrate|clean)|typeorm\\s+migration:(run|revert)|manage\\.py\\s+(migrate|flush|sqlflush)|goose\\s+(up|down|redo|reset)|dbmate\\s+(up|down|migrate|rollback)|atlas\\s+(migrate|schema)\\s+apply)", "action": "deny"}
+  ],
+  "mcp_db": {
+    "_comment": "DB MCP는 조회(읽기)만 허용. 기본 차단(허용 목록): 조회로 확인된 것만 통과, 나머지 deny. 사람이 검토·수정.",
+    "tool_name_pattern": "(?i)mcp__.*(sql|postgres|postgre|mysql|sqlite|supabase|prisma|mongo|database|\\bdb\\b|duckdb|clickhouse|redshift|bigquery)",
+    "write_tool_pattern": "(?i)(execute|write|insert|update|delete|drop|alter|create|truncate|apply|migrat|mutat|import|upsert|grant|revoke|seed|modify)",
+    "read_tool_pattern": "(?i)(list|get|read|describe|desc|show|schema|table|column|count|inspect|fetch|search|status|info|explain)",
+    "strong_sql_keys": ["sql", "sql_query", "statement"],
+    "sql_arg_keys": ["sql", "sql_query", "statement", "query", "queries", "command"],
+    "read_verbs": ["select", "explain", "show", "describe", "desc", "with", "pragma", "analyze"],
+    "write_keywords": "(?i)\\b(insert|update|delete|drop|alter|truncate|create|grant|revoke|merge|replace|call|copy|vacuum|reindex|comment|rename|attach|detach)\\b"
+  }
 }

@@ -24,6 +24,35 @@ class TestDanger(unittest.TestCase):
         self.assertIsNotNone(audit_lib.danger_match("rm --recursive --force /tmp/x"))
         self.assertIsNotNone(audit_lib.danger_match("rm -rf /tmp/x"))
 
+    def test_blocks_db_writes_and_migrations(self):
+        for cmd in [
+            'psql -c "DELETE FROM users"',
+            'mysql -e "DROP TABLE t"',
+            'sqlite3 app.db "UPDATE t SET x=1"',
+            'psql mydb < backup.sql',
+            'pg_restore -d db dump.dump',
+            'redis-cli set k v',
+            'mongosh --eval "db.users.deleteMany({})"',
+            'npx prisma migrate deploy',
+            'drizzle-kit push',
+            'rails db:migrate',
+            'alembic upgrade head',
+            'python manage.py migrate',
+        ]:
+            self.assertIsNotNone(audit_lib.danger_match(cmd), cmd)
+
+    def test_allows_db_reads(self):
+        for cmd in [
+            'psql -c "SELECT * FROM users"',
+            'mysql -e "SELECT 1"',
+            'sqlite3 app.db "SELECT * FROM t"',
+            'redis-cli get mykey',
+            'mongosh --eval "db.users.find({})"',
+            'pg_dump db > out.sql',
+            'mysqldump db > out.sql',
+        ]:
+            self.assertIsNone(audit_lib.danger_match(cmd), cmd)
+
     def test_rules_load_shape(self):
         rules = audit_lib.load_danger_rules()
         self.assertTrue(rules)
